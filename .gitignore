@@ -7,3 +7,7 @@ dist/
 coverage/
 .DS_Store
 *.log
+
+# Database backups
+stalzone_backup.dump
+*.dump

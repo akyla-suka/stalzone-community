@@ -1,0 +1,146 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model GameItem {
+  id            String   @id @default(uuid())
+  externalId    String
+  catalogLocale String
+  name          String?
+  nameRu        String?
+  nameEn        String?
+  category      String?
+  iconUrl       String?
+  description   String?
+  metadata      Json     @default("{}")
+  isActive      Boolean  @default(true)
+  importedAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([catalogLocale, externalId])
+  @@index([name])
+  @@index([nameRu])
+  @@index([category])
+  @@index([isActive])
+  @@map("game_items")
+}
+
+model AuctionPoll {
+  id           String   @id @default(uuid())
+  region       String
+  itemId       String
+  fetchedAt    DateTime @default(now()) @db.Timestamptz(3)
+  total        BigInt
+  fetchedLots  Int      @default(0)
+  isComplete   Boolean  @default(false)
+  pagesFetched Int      @default(0)
+
+  lots AuctionLotSnapshot[]
+
+  @@index([region, itemId, fetchedAt])
+  @@map("auction_polls")
+}
+
+model AuctionLotSnapshot {
+  id           String   @id @default(uuid())
+  pollId       String
+  itemId       String
+  amount       Int
+  startPrice   BigInt
+  currentPrice BigInt?
+  buyoutPrice  BigInt
+  startTime    DateTime @db.Timestamptz(3)
+  endTime      DateTime @db.Timestamptz(3)
+  additional   Json     @default("{}")
+
+  poll AuctionPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  @@index([pollId])
+  @@index([itemId, buyoutPrice])
+  @@index([startTime])
+  @@map("auction_lot_snapshots")
+}
+
+model CollectorState {
+  id                String    @id @default(uuid())
+  region            String
+  itemId            String
+  priority          Int       @default(0)
+  nextPollAt        DateTime  @default(now()) @db.Timestamptz(3)
+  lastPolledAt      DateTime? @db.Timestamptz(3)
+  lastSuccessAt     DateTime? @db.Timestamptz(3)
+  lastChangedAt     DateTime? @db.Timestamptz(3)
+  consecutiveErrors Int       @default(0)
+  lastError         String?
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@unique([region, itemId])
+  @@index([nextPollAt, priority])
+  @@index([priority])
+  @@map("collector_states")
+}
+
+model AuctionHistoryState {
+  id                String    @id @default(uuid())
+  region            String
+  itemId            String
+  priority          Int       @default(0)
+  nextFetchAt       DateTime  @default(now()) @db.Timestamptz(3)
+  lastFetchedAt     DateTime? @db.Timestamptz(3)
+  lastSuccessAt     DateTime? @db.Timestamptz(3)
+  consecutiveErrors Int       @default(0)
+  lastError         String?
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@unique([region, itemId])
+  @@index([nextFetchAt, priority])
+  @@index([priority])
+  @@map("auction_history_states")
+}
+
+model AuctionHistoryPoll {
+  id            String   @id @default(uuid())
+  region        String
+  itemId        String
+  fetchedAt     DateTime @default(now()) @db.Timestamptz(3)
+  total         BigInt
+  receivedCount Int
+  requestedLimit Int
+  cacheStatus   String?
+  cacheAge      Int?
+  responseHash  String
+  savedCount    Int      @default(0)
+
+  @@index([region, itemId, fetchedAt])
+  @@map("auction_history_polls")
+}
+
+model AuctionSale {
+  id             String   @id @default(uuid())
+  region         String
+  itemId         String
+  fingerprint    String
+  occurrence     Int
+  amount         Int
+  price          BigInt
+  saleTime       DateTime @db.Timestamptz(3)
+  additional     Json     @default("{}")
+  firstSeenAt    DateTime @default(now()) @db.Timestamptz(3)
+  lastSeenAt     DateTime @default(now()) @db.Timestamptz(3)
+  firstSeenPollId String
+  lastSeenPollId  String
+
+  @@unique([region, itemId, fingerprint, occurrence])
+  @@index([region, itemId, saleTime])
+  @@index([itemId, saleTime])
+  @@index([fingerprint])
+  @@map("auction_sales")
+}
